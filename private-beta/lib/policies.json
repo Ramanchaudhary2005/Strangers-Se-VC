@@ -1,56 +1,148 @@
 {
-  "privacy-policy":{
-    "title":"Privacy Policy","intro":"How Strangers Se VC handles information, what is retained, and how you can contact us. Last updated: 13 December 2026.",
-    "sections":[
-      ["Scope","The public information website does not offer open stranger matching. The private beta is restricted to invited adults. This notice describes both the public website and the restricted beta."],
-      ["Information we process","The public website uses basic site analytics and ordinary hosting logs. If you email us, we receive your email address and the details you voluntarily provide. In the private beta we generate random session identifiers and session tokens; your selected mode and language, connection status and timestamps are used to match participants. We process short-lived text messages and WebRTC connection signals to deliver conversations, and use a hashed host account identifier for persistent blocks and moderation. When a report is submitted, we store its category, account references and up to ten recent text messages for the owner’s review. No images, audio or video are collected for report evidence."],
-      ["Camera and microphone","The private beta requests device permission only after you choose to enable media. Media is sent after both parties opt in. We do not record video or audio on our servers. Direct peer connections may expose network information, including IP addresses, to the other peer; other participants can independently record their screens. Do not share private material."],
-      ["Retention","When a conversation ends through the controls, its transport messages are deleted. Stale messages and sessions are cleaned up when new participants join; messages older than 30 minutes and sessions older than one hour are eligible for cleanup. This is not a guaranteed deletion deadline. Report text is retained for up to 30 days before it becomes eligible for deletion on the next chat join or moderation dashboard visit. Report metadata, moderation actions and active restrictions may remain for safety and appeals. Hosting providers may retain their own logs."],
-      ["Analytics and third parties","The public Vercel-hosted website uses Vercel Web Analytics for aggregate page-visit statistics, which Vercel describes as cookie-free and anonymized. No chat text, media, participant IDs, or reporting events are intentionally sent to analytics. Hosting and connection services may process technical network data. Private beta access is handled by the host's sign-in service."],
-      ["Your choices","Do not participate if you are under 18. You can decline camera and microphone permission, end a chat, block an account, or email the owner to ask about access, correction, removal, or other applicable privacy rights. Provide only the details needed for your request. Do not send explicit images, passwords, identity documents or sensitive information."],
-      ["Contact","For privacy questions, requests or concerns, email ramanch7890@gmail.com."]
+  "privacy-policy": {
+    "title": "Privacy Policy",
+    "intro": "How Strangers Se VC handles information, what is retained, and how you can contact us. Last updated: 13 December 2026.",
+    "sections": [
+      [
+        "Scope",
+        "The public website lets adults request access. Only personally verified and manually approved guests can enter matching. No open unapproved stranger matching is available. This notice describes both the public website and the restricted beta."
+      ],
+      [
+        "Information we process",
+        "The public website uses basic site analytics and ordinary hosting logs. If you email us, we receive your email address and the details you voluntarily provide. In the private beta we generate random session identifiers and session tokens; your selected mode and language, connection status and timestamps are used to match participants. We process short-lived text messages and WebRTC connection signals to deliver conversations, and use a hashed host account or randomly generated guest identifier for persistent blocks and moderation. When a report is submitted, we store its category, account references and up to ten recent text messages for the owner’s review. No images, audio or video are collected for report evidence. Guest access requests use a random reference and temporary secure browser cookie; the server stores a hash of the credential, approval status, and expiry. Date of birth remains in the browser and no verification documents are collected or uploaded. The owner verifies personally known guests independently and records the approval decision."
+      ],
+      [
+        "Camera and microphone",
+        "The private beta requests device permission only after you choose to enable media. Media is sent after both parties opt in. We do not record video or audio on our servers. Direct peer connections may expose network information, including IP addresses, to the other peer; other participants can independently record their screens. Do not share private material."
+      ],
+      [
+        "Retention",
+        "When a conversation ends through the controls, its transport messages are deleted. Stale messages and sessions are cleaned up when new participants join; messages older than 30 minutes and sessions older than one hour are eligible for cleanup. This is not a guaranteed deletion deadline. Report text is retained for up to 30 days before it becomes eligible for deletion on the next chat join or moderation dashboard visit. Report metadata, moderation actions and active restrictions may remain for safety and appeals. Hosting providers may retain their own logs. Guest approvals expire 24 hours after request creation. Approval records and review history are kept to enforce restrictions and review abuse."
+      ],
+      [
+        "Analytics and third parties",
+        "The public Vercel-hosted website uses Vercel Web Analytics for aggregate page-visit statistics, which Vercel describes as cookie-free and anonymized. No chat text, media, participant IDs, or reporting events are intentionally sent to analytics. Hosting and connection services may process technical network data. The owner dashboard uses the host’s sign-in service. Guests do not need a ChatGPT account."
+      ],
+      [
+        "Your choices",
+        "Do not participate if you are under 18. You can decline camera and microphone permission, end a chat, block an account, or email the owner to ask about access, correction, removal, or other applicable privacy rights. Provide only the details needed for your request. Do not send explicit images, passwords, identity documents or sensitive information."
+      ],
+      [
+        "Contact",
+        "For privacy questions, requests or concerns, email ramanch7890@gmail.com."
+      ]
     ]
   },
-  "terms":{
-    "title":"Terms of Use","intro":"Rules for using this website and the restricted conversation beta. Last updated: 13 December 2026.",
-    "sections":[
-      ["Eligibility","The conversation beta is strictly for adults aged 18 and older and is access-restricted. Self-declared age alone is not age verification. Public visitors may read the site, but public matching is not available."],
-      ["Respectful use","Follow the Community Guidelines. Do not harass, threaten, exploit, impersonate, spam or deceive others. Do not show nudity or sexual content, seek sexual contact, or solicit or share intimate images. Never target minors."],
-      ["Consent and privacy","Do not turn on another person's camera or microphone, record, screenshot, or share a conversation without their express permission. Do not reveal private information about yourself or others. You can end or report a chat at any time."],
-      ["Availability","This is an independent beta, not an emergency service. Direct calls may fail on particular networks. No promise is made about match availability, uninterrupted service, or verification of every participant."],
-      ["Enforcement","Access may be restricted or suspended when misuse is identified. Reports can be reviewed and accounts banned or unbanned by the owner. Reports are not monitored in real time; automated nudity detection is not provided. Stop and report conduct that violates the rules."],
-      ["Contact","For questions about these terms and safety-related concerns, email ramanch7890@gmail.com."]
+  "terms": {
+    "title": "Terms of Use",
+    "intro": "Rules for using this website and the restricted conversation beta. Last updated: 13 December 2026.",
+    "sections": [
+      [
+        "Eligibility",
+        "The conversation beta is strictly for adults aged 18 and older. Self-declaration alone is not verification. The owner must independently confirm an identified guest is 18+ before approving access."
+      ],
+      [
+        "Respectful use",
+        "Follow the Community Guidelines. Do not harass, threaten, exploit, impersonate, spam or deceive others. Do not show nudity or sexual content, seek sexual contact, or solicit or share intimate images. Never target minors."
+      ],
+      [
+        "Consent and privacy",
+        "Do not turn on another person's camera or microphone, record, screenshot, or share a conversation without their express permission. Do not reveal private information about yourself or others. You can end or report a chat at any time."
+      ],
+      [
+        "Availability",
+        "This is an independent beta, not an emergency service. Direct calls may fail on particular networks. No promise is made about match availability, uninterrupted service, or verification of every participant."
+      ],
+      [
+        "Enforcement",
+        "Access may be restricted or suspended when misuse is identified. Reports can be reviewed and accounts banned or unbanned by the owner. Reports are not monitored in real time; automated nudity detection is not provided. Stop and report conduct that violates the rules."
+      ],
+      [
+        "Contact",
+        "For questions about these terms and safety-related concerns, email ramanch7890@gmail.com."
+      ]
     ]
   },
-  "community-guidelines":{
-    "title":"Community Guidelines","intro":"Every conversation should be voluntary, respectful, and appropriate for adults.",
-    "sections":[
-      ["Be respectful","No harassment, bullying, hate speech, threats, discriminatory behavior, impersonation, or unwanted contact. End a conversation if someone is uncomfortable."],
-      ["Keep it appropriate","No nudity, sexual content, sexual solicitation, intimate images, exploitation, or interactions with suspected minors. If you suspect someone is under 18, end the conversation and report it."],
-      ["Protect your privacy","Never share your address, phone number, identity documents, exact location, financial details, passwords, or private media. Never record or share another person's conversation without permission."],
-      ["Keep others safe","Do not spam, scam, advertise unsolicited products, distribute harmful links, or pressure anyone to move off-platform."],
-      ["Report and leave","Use Report or Block in the private beta to close the conversation. Contact the owner about safety concerns; if there is immediate danger, contact the appropriate emergency service. Reports are not monitored in real time."],
-      ["Contact","For safety feedback and questions: ramanch7890@gmail.com."]
+  "community-guidelines": {
+    "title": "Community Guidelines",
+    "intro": "Every conversation should be voluntary, respectful, and appropriate for adults.",
+    "sections": [
+      [
+        "Be respectful",
+        "No harassment, bullying, hate speech, threats, discriminatory behavior, impersonation, or unwanted contact. End a conversation if someone is uncomfortable."
+      ],
+      [
+        "Keep it appropriate",
+        "No nudity, sexual content, sexual solicitation, intimate images, exploitation, or interactions with suspected minors. If you suspect someone is under 18, end the conversation and report it."
+      ],
+      [
+        "Protect your privacy",
+        "Never share your address, phone number, identity documents, exact location, financial details, passwords, or private media. Never record or share another person's conversation without permission."
+      ],
+      [
+        "Keep others safe",
+        "Do not spam, scam, advertise unsolicited products, distribute harmful links, or pressure anyone to move off-platform."
+      ],
+      [
+        "Report and leave",
+        "Use Report or Block in the private beta to close the conversation. Contact the owner about safety concerns; if there is immediate danger, contact the appropriate emergency service. Reports are not monitored in real time."
+      ],
+      [
+        "Contact",
+        "For safety feedback and questions: ramanch7890@gmail.com."
+      ]
     ]
   },
-  "about":{
-    "title":"About Us","intro":"Strangers Se VC is an independent project built around friendly, voluntary conversations.",
-    "sections":[
-      ["Our idea","New people can bring different stories, languages and perspectives. The project explores video, voice and text as ways for consenting adults to say hello."],
-      ["What works today","The private beta includes real two-party text matchmaking, mode and language preferences, WebRTC media controls, next, end, report and persistent account-level blocking and owner report review. Direct video and audio connectivity still needs cross-device verification."],
-      ["Public release","The public site is a preview. Open matchmaking remains restricted until age assurance, abuse prevention, moderation processes and network reliability have been implemented and tested."],
-      ["Independent project","Strangers Se VC is not affiliated with Strangerly, Omegle, or any other chat platform."],
-      ["Get in touch","We welcome suggestions at ramanch7890@gmail.com."]
+  "about": {
+    "title": "About Us",
+    "intro": "Strangers Se VC is an independent project built around friendly, voluntary conversations.",
+    "sections": [
+      [
+        "Our idea",
+        "New people can bring different stories, languages and perspectives. The project explores video, voice and text as ways for consenting adults to say hello."
+      ],
+      [
+        "What works today",
+        "The private beta includes real two-party text matchmaking, mode and language preferences, WebRTC media controls, next, end, report and persistent account-level blocking and owner report review. Direct video and audio connectivity still needs cross-device verification."
+      ],
+      [
+        "Public release",
+        "The public site is open for manual approval requests. Matching remains restricted to individually approved adults, and call connectivity still requires cross-device testing."
+      ],
+      [
+        "Independent project",
+        "Strangers Se VC is not affiliated with Strangerly, Omegle, or any other chat platform."
+      ],
+      [
+        "Get in touch",
+        "We welcome suggestions at ramanch7890@gmail.com."
+      ]
     ]
   },
-  "disclaimer":{
-    "title":"Disclaimer","intro":"What to know before using the Strangers Se VC website or private beta.",
-    "sections":[
-      ["Experimental service","The public website is informational. The private beta is experimental and not a guarantee of safety, identity, age, or connection quality."],
-      ["Other participants","We cannot guarantee the behavior or claims of other participants. Never assume a stranger is trustworthy. End a conversation if anything feels wrong."],
-      ["No emergency support","This is not a crisis or emergency support service. Reports are not monitored in real time. In an emergency, contact local emergency services."],
-      ["Third-party services","Third-party hosting, connection and analytics services have their own terms and privacy notices. Strangers Se VC has no affiliation with the inspiration site."],
-      ["Contact","Questions or corrections: ramanch7890@gmail.com."]
+  "disclaimer": {
+    "title": "Disclaimer",
+    "intro": "What to know before using the Strangers Se VC website or private beta.",
+    "sections": [
+      [
+        "Experimental service",
+        "The public website accepts access requests, and the approved-access chat beta is experimental and not a guarantee of safety, identity, age, or connection quality."
+      ],
+      [
+        "Other participants",
+        "We cannot guarantee the behavior or claims of other participants. Never assume a stranger is trustworthy. End a conversation if anything feels wrong."
+      ],
+      [
+        "No emergency support",
+        "This is not a crisis or emergency support service. Reports are not monitored in real time. In an emergency, contact local emergency services."
+      ],
+      [
+        "Third-party services",
+        "Third-party hosting, connection and analytics services have their own terms and privacy notices. Strangers Se VC has no affiliation with the inspiration site."
+      ],
+      [
+        "Contact",
+        "Questions or corrections: ramanch7890@gmail.com."
+      ]
     ]
   }
 }

@@ -1,4 +1,5 @@
-import { actor, db, purgeEvidence } from "../../../lib/moderation";
+import { db, purgeEvidence, validOrigin } from "../../../lib/moderation";
+import { authorizedActor } from "../../../lib/guest";
 export const dynamic = "force-dynamic";
 type Any = Record<string, any>;
 
@@ -10,11 +11,11 @@ const languages=["Any","English","Hindi","Tamil","Telugu","Bengali","Marathi","G
 const num=(v:any)=>Number.isInteger(v)&&v>=0?v:0;
 export async function POST(req:Request) {
  try{
- const origin=req.headers.get("origin"); if(origin && origin!==new URL(req.url).origin) return reply({error:"Cross-origin requests are not allowed."},403);
+ if(!validOrigin(req)||!req.headers.get("content-type")?.startsWith("application/json")) return reply({error:"Cross-origin requests are not allowed."},403);
  const raw=await req.text(); if(raw.length>24000)return reply({error:"Request too large"},413);
  const body=JSON.parse(raw);const {action,id,token}=body;const D=db();const now=Date.now();
- const account=await actor(req);
- if(!account)return reply({error:"Sign in to the private beta first."},401);
+ const account=await authorizedActor(req,now);
+ if(!account)return reply({error:"Owner approval is required before joining chat."},401);
  if(await D.prepare("SELECT actor FROM account_bans WHERE actor=?").bind(account).first())return reply({error:"Your account is restricted. Contact support to appeal."},403);
  // Expire abandoned sessions and short-lived transport messages. Reports are separate.
  if(action==="join"){
@@ -43,7 +44,7 @@ export async function POST(req:Request) {
   if(me.state==="waiting"){
    const rid=uuid();
    await D.batch([
-    D.prepare("INSERT INTO rooms(id,a,b,created) SELECT ?,own.id,other.id,? FROM sessions own JOIN sessions other ON other.id<>own.id WHERE own.id=? AND own.state='waiting' AND other.state='waiting' AND other.actor IS NOT NULL AND own.actor<>other.actor AND own.mode=other.mode AND (own.lang=other.lang OR own.lang='Any' OR other.lang='Any') AND other.seen>? AND NOT EXISTS(SELECT 1 FROM blocks WHERE (a=own.id AND b=other.id) OR(a=other.id AND b=own.id)) AND NOT EXISTS(SELECT 1 FROM account_bans WHERE actor IN (own.actor,other.actor)) AND NOT EXISTS(SELECT 1 FROM account_blocks WHERE (a=own.actor AND b=other.actor) OR(a=other.actor AND b=own.actor)) ORDER BY other.created LIMIT 1").bind(rid,now,id,now-20000),
+    D.prepare("INSERT INTO rooms(id,a,b,created) SELECT ?,own.id,other.id,? FROM sessions own JOIN sessions other ON other.id<>own.id WHERE own.id=? AND own.state='waiting' AND other.state='waiting' AND other.actor IS NOT NULL AND own.actor<>other.actor AND own.mode=other.mode AND (own.lang=other.lang OR own.lang='Any' OR other.lang='Any') AND other.seen>? AND NOT EXISTS(SELECT 1 FROM blocks WHERE (a=own.id AND b=other.id) OR(a=other.id AND b=own.id)) AND NOT EXISTS(SELECT 1 FROM account_bans WHERE actor IN (own.actor,other.actor)) AND (other.actor NOT LIKE 'guest:%' OR EXISTS(SELECT 1 FROM guest_grants g WHERE g.actor=other.actor AND g.status='approved' AND g.expires>?)) AND NOT EXISTS(SELECT 1 FROM account_blocks WHERE (a=own.actor AND b=other.actor) OR(a=other.actor AND b=own.actor)) ORDER BY other.created LIMIT 1").bind(rid,now,id,now-20000,now),
     D.prepare("UPDATE sessions SET state='paired',room=? WHERE state='waiting' AND id IN (SELECT a FROM rooms WHERE id=? UNION SELECT b FROM rooms WHERE id=?)").bind(rid,rid,rid)
    ]);
   }
