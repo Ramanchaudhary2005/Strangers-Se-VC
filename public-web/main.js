@@ -1,0 +1,8 @@
+const menu=document.querySelector('#menu'),nav=document.querySelector('#navlinks');
+menu.addEventListener('click',()=>{const b=nav.classList.toggle('show');menu.setAttribute('aria-expanded',String(b))});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('show');menu.setAttribute('aria-expanded','false')}));
+let mode='video';const labels={video:'video',voice:'voice',text:'text'},start=document.querySelector('#start'),notice=document.querySelector('#notice'),dialog=document.querySelector('#betaDialog');
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));x.querySelector('.modeCheck').hidden=x!==b});start.textContent='Request '+labels[mode]+' beta access'}));
+start.addEventListener('click',()=>{if(!document.querySelector('#adult').checked){notice.hidden=false;notice.textContent='Please confirm that you are at least 18.';return}notice.hidden=true;document.querySelector('#emailRequest').href='mailto:ramanch7890@gmail.com?subject='+encodeURIComponent('Strangers Se VC beta access request')+'&body='+encodeURIComponent('Hello, I would like to request private beta access. Preferred mode: '+mode+'. Preferred language: '+document.querySelector('#lang').value+'. I confirm I am 18 or older.');dialog.showModal()});
+document.querySelector('#close').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});

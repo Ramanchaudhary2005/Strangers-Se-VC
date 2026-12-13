@@ -1,0 +1,87 @@
+import { env } from "cloudflare:workers";
+export const dynamic = "force-dynamic";
+type Any = Record<string, any>;
+interface DB {prepare(sql:string):any;batch(stmts:any[]):Promise<any[]>}
+const db = () => (env as unknown as {DB:DB}).DB;
+const reply=(data:Any,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+const uuid=()=>crypto.randomUUID();
+const modes=["video","voice","text"];
+const reasons=["Nudity or sexual content","Harassment or threats","Suspected minor","Spam or scam","Other"];
+const languages=["Any","English","Hindi","Tamil","Telugu","Bengali","Marathi","Gujarati","Punjabi"];
+const num=(v:any)=>Number.isInteger(v)&&v>=0?v:0;
+export async function POST(req:Request) {
+ try{
+ const origin=req.headers.get("origin"); if(origin && origin!==new URL(req.url).origin) return reply({error:"Cross-origin requests are not allowed."},403);
+ const raw=await req.text(); if(raw.length>24000)return reply({error:"Request too large"},413);
+ const body=JSON.parse(raw);const {action,id,token}=body;const D=db();const now=Date.now();
+ // Expire abandoned sessions and short-lived transport messages. Reports are separate.
+ if(action==="join"){
+  if(body.adult!==true||!modes.includes(body.mode)||!languages.includes(body.lang))return reply({error:"Adult confirmation and a supported mode are required."},400);
+  const sid=uuid(), key=uuid()+uuid();
+  await D.batch([
+   D.prepare("DELETE FROM signals WHERE created < ?").bind(now-1800000),
+   D.prepare("UPDATE rooms SET ended=? WHERE ended IS NULL AND (a IN (SELECT id FROM sessions WHERE seen < ?) OR b IN (SELECT id FROM sessions WHERE seen < ?))").bind(now,now-30000,now-30000),
+   D.prepare("DELETE FROM sessions WHERE seen < ?").bind(now-3600000),
+   D.prepare("DELETE FROM rooms WHERE ended IS NOT NULL AND ended < ?").bind(now-3600000),
+   D.prepare("INSERT INTO sessions(id,token,mode,lang,seen,created) VALUES(?,?,?,?,?,?)").bind(sid,key,body.mode,body.lang,now,now)
+  ]);
+  return reply({id:sid,token:key});
+ }
+ if(typeof id!=="string"||typeof token!=="string"||id.length!==36||token.length!==72)return reply({error:"Invalid session"},401);
+ const me=await D.prepare("SELECT id,mode,lang,state,room,seen,messages FROM sessions WHERE id=? AND token=?").bind(id,token).first();
+ if(!me||now-me.seen>60000)return reply({error:"Session expired. Please start again."},401);
+ const getRoom=()=>D.prepare("SELECT id,a,b,ended FROM rooms WHERE id=? AND (a=? OR b=?)").bind(me.room,id,id).first();
+ if(action==="poll"){
+  await D.prepare("UPDATE sessions SET seen=? WHERE id=?").bind(now,id).run();
+  if(me.state==="waiting"){
+   const rid=uuid();
+   await D.batch([
+    D.prepare("INSERT INTO rooms(id,a,b,created) SELECT ?,own.id,other.id,? FROM sessions own JOIN sessions other ON other.id<>own.id WHERE own.id=? AND own.state='waiting' AND other.state='waiting' AND own.mode=other.mode AND (own.lang=other.lang OR own.lang='Any' OR other.lang='Any') AND other.seen>? AND NOT EXISTS(SELECT 1 FROM blocks WHERE (a=own.id AND b=other.id) OR(a=other.id AND b=own.id)) ORDER BY other.created LIMIT 1").bind(rid,now,id,now-20000),
+    D.prepare("UPDATE sessions SET state='paired',room=? WHERE state='waiting' AND id IN (SELECT a FROM rooms WHERE id=? UNION SELECT b FROM rooms WHERE id=?)").bind(rid,rid,rid)
+   ]);
+  }
+  const curr=await D.prepare("SELECT state,room FROM sessions WHERE id=?").bind(id).first();
+  if(!curr.room)return reply({state:curr.state,room:null,signals:[]});
+  const room=await D.prepare("SELECT r.id,r.a,r.b,r.ended,other.seen AS peer_seen FROM rooms r LEFT JOIN sessions other ON other.id=CASE WHEN r.a=? THEN r.b ELSE r.a END WHERE r.id=? AND (r.a=? OR r.b=?)").bind(id,curr.room,id,id).first();
+  if(!room||room.ended||!room.peer_seen||now-room.peer_seen>30000){
+   if(room&&!room.ended)await D.prepare("UPDATE rooms SET ended=? WHERE id=? AND ended IS NULL").bind(now,room.id).run();
+   await D.prepare("UPDATE sessions SET state='ended',room=NULL WHERE id=?").bind(id).run();
+   return reply({state:"ended",room:null,signals:[]});
+  }
+  const out=await D.prepare("SELECT id,kind,payload FROM signals WHERE room=? AND sender<>? AND id>? ORDER BY id LIMIT 50").bind(room.id,id,num(body.after)).all();
+  return reply({state:"paired",room:room.id,initiator:room.a===id,signals:out.results||[]});
+ }
+ if(["next","end","block","report"].includes(action)){
+  const room=me.room?await getRoom():null;
+  if(["block","report"].includes(action)&&(!room||room.ended))return reply({error:"No active match to report."},400);
+  const stmts=[];
+  if(room){
+   const other=room.a===id?room.b:room.a;
+   // Block on next, report and block to avoid rematching the same session.
+   if(action!=="end")stmts.push(D.prepare("INSERT OR IGNORE INTO blocks(a,b,created) VALUES(?,?,?)").bind(id,other,now));
+   if(action==="report"){
+    if(!reasons.includes(body.category))return reply({error:"Select a report category."},400);
+    stmts.push(D.prepare("INSERT INTO reports(id,room,reporter,reported,category,created) VALUES(?,?,?,?,?,?)").bind(uuid(),room.id,id,other,body.category,now));
+   }
+   stmts.push(D.prepare("UPDATE rooms SET ended=? WHERE id=? AND ended IS NULL").bind(now,room.id));
+   stmts.push(D.prepare("DELETE FROM signals WHERE room=?").bind(room.id));
+  }
+  stmts.push(D.prepare("UPDATE sessions SET state=?,room=NULL,seen=?,messages=0 WHERE id=?").bind(action==="next"?"waiting":"ended",now,id));
+  await D.batch(stmts);
+  return reply({state:action==="next"?"waiting":"ended",reported:action==="report"});
+ }
+ if(action==="signal"){
+  if(!me.room||body.room!==me.room)return reply({error:"No active match."},403);
+  const room=await getRoom();if(!room||room.ended)return reply({error:"Match ended."},409);
+  const kind=body.kind;const p=body.payload;const allowed=["offer","answer","ice","text","consent"];
+  if(!allowed.includes(kind)||p===undefined||me.messages>=500)return reply({error:"Signal limit reached."},429);
+  if(kind==="text"&&(typeof p!=="string"||p.trim().length===0||p.length>500))return reply({error:"Message must be 1–500 characters."},400);
+  if(kind==="consent"&&typeof p!=="boolean")return reply({error:"Invalid consent"},400);
+  if(["offer","answer"].includes(kind)&&(!p||typeof p.sdp!=="string"||p.type!==kind||p.sdp.length>18000))return reply({error:"Invalid call signal"},400);
+  if(kind==="ice"&&(!p||typeof p.candidate!=="string"||p.candidate.length>2000))return reply({error:"Invalid ICE signal"},400);
+  await D.batch([D.prepare("UPDATE sessions SET messages=messages+1,seen=? WHERE id=? AND messages<500").bind(now,id),D.prepare("INSERT INTO signals(room,sender,kind,payload,created) VALUES(?,?,?,?,?)").bind(me.room,id,kind,JSON.stringify(p),now)]);
+  return reply({ok:true});
+ }
+ return reply({error:"Unknown request"},400);
+ }catch(e){console.error("session route",String(e));return reply({error:"Service temporarily unavailable. Try again."},503)}
+}

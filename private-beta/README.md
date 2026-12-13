@@ -1,0 +1,3 @@
+# Private beta source
+For local development, provision a Cloudflare D1 database and apply `drizzle/0000_sessions.sql`. Keep the beta behind an independently enforced access restriction. On the original private hosting setup, the host's access gate protects all application routes; no hosting IDs, access tokens or runtime data are published here.
+Build with npm ci and npm run build. The private .openai/hosting.json must be created for your own hosting project and must bind D1 as DB. Do not publish the session endpoint to the internet without the production safeguards documented in the root README.
