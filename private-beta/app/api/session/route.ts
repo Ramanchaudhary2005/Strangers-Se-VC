@@ -1,8 +1,7 @@
-import { env } from "cloudflare:workers";
+import { actor, db, purgeEvidence } from "../../../lib/moderation";
 export const dynamic = "force-dynamic";
 type Any = Record<string, any>;
-interface DB {prepare(sql:string):any;batch(stmts:any[]):Promise<any[]>}
-const db = () => (env as unknown as {DB:DB}).DB;
+
 const reply=(data:Any,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const uuid=()=>crypto.randomUUID();
 const modes=["video","voice","text"];
@@ -14,21 +13,29 @@ export async function POST(req:Request) {
  const origin=req.headers.get("origin"); if(origin && origin!==new URL(req.url).origin) return reply({error:"Cross-origin requests are not allowed."},403);
  const raw=await req.text(); if(raw.length>24000)return reply({error:"Request too large"},413);
  const body=JSON.parse(raw);const {action,id,token}=body;const D=db();const now=Date.now();
+ const account=await actor(req);
+ if(!account)return reply({error:"Sign in to the private beta first."},401);
+ if(await D.prepare("SELECT actor FROM account_bans WHERE actor=?").bind(account).first())return reply({error:"Your account is restricted. Contact support to appeal."},403);
  // Expire abandoned sessions and short-lived transport messages. Reports are separate.
  if(action==="join"){
   if(body.adult!==true||!modes.includes(body.mode)||!languages.includes(body.lang))return reply({error:"Adult confirmation and a supported mode are required."},400);
   const sid=uuid(), key=uuid()+uuid();
+  const recent=await D.prepare("SELECT COUNT(*) AS total FROM sessions WHERE actor=? AND created>?").bind(account,now-60000).first();
+  if(Number(recent?.total||0)>=6)return reply({error:"Too many new sessions. Try again in a minute."},429);
   await D.batch([
+   purgeEvidence(D,now),
    D.prepare("DELETE FROM signals WHERE created < ?").bind(now-1800000),
+   D.prepare("UPDATE rooms SET ended=? WHERE ended IS NULL AND (a IN (SELECT id FROM sessions WHERE actor=?) OR b IN (SELECT id FROM sessions WHERE actor=?))").bind(now,account,account),
+   D.prepare("UPDATE sessions SET state='ended',room=NULL WHERE actor=? AND state<>'ended'").bind(account),
    D.prepare("UPDATE rooms SET ended=? WHERE ended IS NULL AND (a IN (SELECT id FROM sessions WHERE seen < ?) OR b IN (SELECT id FROM sessions WHERE seen < ?))").bind(now,now-30000,now-30000),
    D.prepare("DELETE FROM sessions WHERE seen < ?").bind(now-3600000),
    D.prepare("DELETE FROM rooms WHERE ended IS NOT NULL AND ended < ?").bind(now-3600000),
-   D.prepare("INSERT INTO sessions(id,token,mode,lang,seen,created) VALUES(?,?,?,?,?,?)").bind(sid,key,body.mode,body.lang,now,now)
+   D.prepare("INSERT INTO sessions(id,token,mode,lang,seen,created,actor) VALUES(?,?,?,?,?,?,?)").bind(sid,key,body.mode,body.lang,now,now,account)
   ]);
   return reply({id:sid,token:key});
  }
  if(typeof id!=="string"||typeof token!=="string"||id.length!==36||token.length!==72)return reply({error:"Invalid session"},401);
- const me=await D.prepare("SELECT id,mode,lang,state,room,seen,messages FROM sessions WHERE id=? AND token=?").bind(id,token).first();
+ const me=await D.prepare("SELECT id,mode,lang,state,room,seen,messages,actor FROM sessions WHERE id=? AND token=? AND actor=?").bind(id,token,account).first();
  if(!me||now-me.seen>60000)return reply({error:"Session expired. Please start again."},401);
  const getRoom=()=>D.prepare("SELECT id,a,b,ended FROM rooms WHERE id=? AND (a=? OR b=?)").bind(me.room,id,id).first();
  if(action==="poll"){
@@ -36,7 +43,7 @@ export async function POST(req:Request) {
   if(me.state==="waiting"){
    const rid=uuid();
    await D.batch([
-    D.prepare("INSERT INTO rooms(id,a,b,created) SELECT ?,own.id,other.id,? FROM sessions own JOIN sessions other ON other.id<>own.id WHERE own.id=? AND own.state='waiting' AND other.state='waiting' AND own.mode=other.mode AND (own.lang=other.lang OR own.lang='Any' OR other.lang='Any') AND other.seen>? AND NOT EXISTS(SELECT 1 FROM blocks WHERE (a=own.id AND b=other.id) OR(a=other.id AND b=own.id)) ORDER BY other.created LIMIT 1").bind(rid,now,id,now-20000),
+    D.prepare("INSERT INTO rooms(id,a,b,created) SELECT ?,own.id,other.id,? FROM sessions own JOIN sessions other ON other.id<>own.id WHERE own.id=? AND own.state='waiting' AND other.state='waiting' AND other.actor IS NOT NULL AND own.actor<>other.actor AND own.mode=other.mode AND (own.lang=other.lang OR own.lang='Any' OR other.lang='Any') AND other.seen>? AND NOT EXISTS(SELECT 1 FROM blocks WHERE (a=own.id AND b=other.id) OR(a=other.id AND b=own.id)) AND NOT EXISTS(SELECT 1 FROM account_bans WHERE actor IN (own.actor,other.actor)) AND NOT EXISTS(SELECT 1 FROM account_blocks WHERE (a=own.actor AND b=other.actor) OR(a=other.actor AND b=own.actor)) ORDER BY other.created LIMIT 1").bind(rid,now,id,now-20000),
     D.prepare("UPDATE sessions SET state='paired',room=? WHERE state='waiting' AND id IN (SELECT a FROM rooms WHERE id=? UNION SELECT b FROM rooms WHERE id=?)").bind(rid,rid,rid)
    ]);
   }
@@ -57,11 +64,16 @@ export async function POST(req:Request) {
   const stmts=[];
   if(room){
    const other=room.a===id?room.b:room.a;
+   const peer=await D.prepare("SELECT actor FROM sessions WHERE id=?").bind(other).first();
+   if((action==="block"||action==="report")&&peer?.actor)stmts.push(D.prepare("INSERT OR IGNORE INTO account_blocks(a,b,created) VALUES(?,?,?)").bind(account,peer.actor,now));
    // Block on next, report and block to avoid rematching the same session.
    if(action!=="end")stmts.push(D.prepare("INSERT OR IGNORE INTO blocks(a,b,created) VALUES(?,?,?)").bind(id,other,now));
    if(action==="report"){
     if(!reasons.includes(body.category))return reply({error:"Select a report category."},400);
-    stmts.push(D.prepare("INSERT INTO reports(id,room,reporter,reported,category,created) VALUES(?,?,?,?,?,?)").bind(uuid(),room.id,id,other,body.category,now));
+    const reportId=uuid();
+    stmts.push(D.prepare("INSERT INTO reports(id,room,reporter,reported,category,created,reporter_actor,reported_actor) VALUES(?,?,?,?,?,?,?,?)").bind(reportId,room.id,id,other,body.category,now,account,peer?.actor||null));
+    // Keep only the last ten text messages for the owner to review a submitted report.
+    stmts.push(D.prepare("INSERT INTO report_evidence(report_id,sender_role,payload,created) SELECT ?,CASE WHEN sender=? THEN 'reporter' ELSE 'reported' END,payload,? FROM (SELECT sender,payload FROM signals WHERE room=? AND kind='text' ORDER BY id DESC LIMIT 10)").bind(reportId,id,now,room.id));
    }
    stmts.push(D.prepare("UPDATE rooms SET ended=? WHERE id=? AND ended IS NULL").bind(now,room.id));
    stmts.push(D.prepare("DELETE FROM signals WHERE room=?").bind(room.id));
