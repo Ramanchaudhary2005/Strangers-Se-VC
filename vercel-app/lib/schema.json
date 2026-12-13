@@ -1,0 +1,22 @@
+[
+  "CREATE TABLE IF NOT EXISTS sessions (\n id TEXT PRIMARY KEY, token TEXT NOT NULL, mode TEXT NOT NULL, lang TEXT NOT NULL,\n state TEXT NOT NULL DEFAULT 'waiting', room TEXT, seen INTEGER NOT NULL,\n created INTEGER NOT NULL, messages INTEGER NOT NULL DEFAULT 0, actor TEXT\n)",
+  "CREATE INDEX IF NOT EXISTS sessions_waiting ON sessions(state,mode,seen)",
+  "CREATE TABLE IF NOT EXISTS rooms (\n id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, created INTEGER NOT NULL, ended INTEGER\n)",
+  "CREATE INDEX IF NOT EXISTS rooms_a ON rooms(a,ended)",
+  "CREATE INDEX IF NOT EXISTS rooms_b ON rooms(b,ended)",
+  "CREATE TABLE IF NOT EXISTS signals (\n id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, sender TEXT NOT NULL,\n kind TEXT NOT NULL, payload TEXT NOT NULL, created INTEGER NOT NULL\n)",
+  "CREATE INDEX IF NOT EXISTS signals_room ON signals(room,id)",
+  "CREATE TABLE IF NOT EXISTS blocks (a TEXT NOT NULL,b TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(a,b))",
+  "CREATE TABLE IF NOT EXISTS reports (\n id TEXT PRIMARY KEY, room TEXT NOT NULL, reporter TEXT NOT NULL, reported TEXT NOT NULL,\n category TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', reporter_actor TEXT, reported_actor TEXT, reviewed INTEGER\n)",
+  "CREATE INDEX IF NOT EXISTS sessions_actor ON sessions(actor,created)",
+  "CREATE INDEX IF NOT EXISTS reports_review ON reports(status,created)",
+  "CREATE TABLE IF NOT EXISTS account_blocks (a TEXT NOT NULL,b TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(a,b))",
+  "CREATE TABLE IF NOT EXISTS account_bans (actor TEXT PRIMARY KEY,created INTEGER NOT NULL,report_id TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS report_evidence (report_id TEXT NOT NULL,sender_role TEXT NOT NULL,payload TEXT NOT NULL,created INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS evidence_report ON report_evidence(report_id,created)",
+  "CREATE TABLE IF NOT EXISTS moderation_events (id TEXT PRIMARY KEY,report_id TEXT NOT NULL,action TEXT NOT NULL,created INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS guest_grants (\n id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, actor TEXT NOT NULL UNIQUE,\n ref TEXT NOT NULL UNIQUE, status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','revoked')),\n created INTEGER NOT NULL, expires INTEGER NOT NULL, reviewed INTEGER\n)",
+  "CREATE INDEX IF NOT EXISTS guest_grants_status ON guest_grants(status,expires,created)",
+  "CREATE TABLE IF NOT EXISTS guest_review_events (\n id TEXT PRIMARY KEY, grant_id TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL\n)",
+  "CREATE INDEX IF NOT EXISTS guest_review_events_created ON guest_review_events(created)"
+]
